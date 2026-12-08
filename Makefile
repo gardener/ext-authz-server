@@ -13,7 +13,7 @@ REPO_ROOT             		:= $(shell dirname $(realpath $(lastword $(MAKEFILE_LIST
 VERSION               		:= $(shell cat VERSION)
 IMAGE_TAG             		:= $(VERSION)
 EFFECTIVE_VERSION     		:= $(VERSION)-$(shell git rev-parse HEAD)
-GOARCH                		:= amd64
+ARCH                  		?= amd64
 LD_FLAGS              		:= $(shell $(REPO_ROOT)/hack/get-build-ld-flags.sh)
 
 TOOLS_DIR := hack/tools
@@ -33,7 +33,7 @@ build-local:
 
 .PHONY: release
 release:
-	@CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) go build -o $(EXECUTABLE) \
+	@CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -o $(EXECUTABLE) \
         -ldflags "-w -X 'main.Version=$(EFFECTIVE_VERSION)' -X 'main.ImageTag=$(IMAGE_TAG)' $(LD_FLAGS)"\
 		cmd/ext-authz-server/main.go
 
@@ -57,11 +57,7 @@ format: $(GOIMPORTS)
 
 .PHONY: docker-images
 docker-images:
-	@docker build -t $(IMAGE_REPOSITORY):$(IMAGE_TAG) -f Dockerfile .
-
-.PHONY: docker-images-linux-amd64
-docker-images-linux-amd64:
-	@docker buildx build --platform linux/amd64 -t $(IMAGE_REPOSITORY):$(IMAGE_TAG) -f Dockerfile .
+	@docker build --platform=linux/$(ARCH) -t $(IMAGE_REPOSITORY):$(IMAGE_TAG) -f Dockerfile .
 
 .PHONY: generate
 generate: $(MOCKGEN)
